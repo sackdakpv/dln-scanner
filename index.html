@@ -220,11 +220,24 @@
       resultsBox.appendChild(card);
     }
 
-    function sendToDLN(value) {
-      if (!window.opener || window.opener.closed) {
-        setStatus('The original DLN page was not found. Keep the DLN page open and launch this scanner from its button.');
-        return;
-      }
+    
+function sendToDLN(value) {
+
+  const returnUrl =
+    'https://script.google.com/macros/s/AKfycbxDVi5Wk9GbzMVPtHe1Xd1laRSx9brmbC3f4T2reH5l4Wnp5Kr9oNfVbv8Bsmdm1A59gg/exec';
+
+  const destination = new URL(returnUrl);
+
+  destination.searchParams.set('scan', value);
+
+  setStatus(
+    'Tracking number: ' + value +
+    '. Returning to DLN...'
+  );
+
+  window.location.href = destination.toString();
+}
+
 
       // The DLN Apps Script page must validate event.origin before accepting this message.
       window.opener.postMessage({
