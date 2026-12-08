@@ -95,23 +95,39 @@ async function decodeUploadedImage(file){
   else setStatus('Image analysis complete. Check OCR candidates carefully before sending.');
  }catch(err){setStatus('Image processing error: '+(err.message||err));}
 }
-function sendToDLN(value){
- const tracking=String(value||'').trim();if(!tracking){setStatus('No tracking number to send.');return;}
- try{
-  const target=getReturnTarget();
-  const message={type:'DLN_SCAN_RESULT',value:tracking,source:'smart-scanner',timestamp:Date.now()};
-  if(window.opener&&!window.opener.closed){
-   window.opener.postMessage(message,target.origin);
-   setStatus('Sent '+tracking+' to the original DLN tab. Returning...');
-   stopScanner();
-   setTimeout(()=>{try{window.close();}catch(e){}},250);
-   return;
+
+function sendToDLN(value) {
+  const tracking = String(value || '').trim();
+
+  if (!tracking) {
+    setStatus('No tracking number to send.');
+    return;
   }
-  // Fallback: reload the DLN callback URL in this scanner tab.
-  target.searchParams.set('scan',tracking);
-  location.assign(target.toString());
- }catch(err){setStatus('Return error: '+(err.message||err));}
+
+  try {
+    const target = getReturnTarget();
+
+    // Pass the selected tracking number to Apps Script.
+    target.searchParams.set('scan', tracking);
+
+    // Return to the original Apps Script tab.
+    if (window.opener && !window.opener.closed) {
+      window.opener.location.assign(target.toString());
+      stopScanner();
+
+      setStatus('Returning tracking number to DLN...');
+      window.close();
+      return;
+    }
+
+    // Fallback if the scanner was opened directly.
+    location.assign(target.toString());
+
+  } catch (err) {
+    setStatus('Return error: ' + (err.message || err));
+  }
 }
+
 function stopScanner(){scanning=false;if(timer){clearInterval(timer);timer=null;}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;$('startButton').disabled=false;$('stopButton').disabled=true;}
 $('startButton').addEventListener('click',startScanner);
 $('stopButton').addEventListener('click',stopScanner);
