@@ -221,8 +221,8 @@
     }
 
     
-function sendToDLN(value) {
 
+function sendToDLN(value) {
   const returnUrl =
     'https://script.google.com/macros/s/AKfycbxDVi5Wk9GbzMVPtHe1Xd1laRSx9brmbC3f4T2reH5l4Wnp5Kr9oNfVbv8Bsmdm1A59gg/exec';
 
@@ -230,23 +230,11 @@ function sendToDLN(value) {
 
   destination.searchParams.set('scan', value);
 
-  setStatus(
-    'Tracking number: ' + value +
-    '. Returning to DLN...'
-  );
+  setStatus('Sending tracking number to DLN...');
 
-  window.location.href = destination.toString();
+  window.location.assign(destination.href);
 }
 
-
-      // The DLN Apps Script page must validate event.origin before accepting this message.
-      window.opener.postMessage({
-        type: 'DLN_SCAN_RESULT',
-        value: value
-      }, '*');
-
-      setStatus('Sent "' + value + '" to the original DLN tab. You can return to that tab.');
-    }
 
     function stopScanner() {
       scanning = false;
