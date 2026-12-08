@@ -39,7 +39,10 @@ body {
   box-shadow:0 2px 12px rgba(0,0,0,.06);
 }
 
-h1 { margin:0 0 6px; font-size:23px; }
+h1 {
+  margin:0 0 6px;
+  font-size:23px;
+}
 
 .subtitle {
   margin:0 0 18px;
@@ -60,7 +63,7 @@ video {
 button,.file-label {
   display:block;
   width:100%;
-  min-height:44px;
+  min-height:48px;
   margin-top:10px;
   padding:12px 14px;
   border:0;
@@ -78,14 +81,18 @@ button:hover,.file-label:hover {
   background:var(--red-dark);
 }
 
-button.secondary { background:#555; }
+button.secondary {
+  background:#555;
+}
 
 button:disabled {
   opacity:.55;
   cursor:not-allowed;
 }
 
-.file-label input { display:none; }
+.file-label input {
+  display:none;
+}
 
 #status {
   margin:14px 0;
@@ -120,7 +127,9 @@ button:disabled {
   font-size:12px;
 }
 
-.result button { margin-top:9px; }
+.result button {
+  margin-top:9px;
+}
 
 .hint {
   color:var(--muted);
@@ -152,7 +161,9 @@ button:disabled {
   margin-top:8px;
 }
 
-#manualSend { background:#444; }
+#manualSend {
+  background:#444;
+}
 
 @media(max-width:600px) {
   body { padding:10px; }
@@ -170,7 +181,6 @@ button:disabled {
   }
 
   button,.file-label {
-    min-height:48px;
     font-size:16px;
   }
 }
@@ -199,7 +209,12 @@ Stop camera
 
 <label class="file-label" for="imageInput">
 Upload parcel label image
-<input id="imageInput" type="file" accept="image/*" capture="environment">
+<input
+  id="imageInput"
+  type="file"
+  accept="image/*"
+  capture="environment"
+>
 </label>
 
 <img id="imagePreview" alt="Uploaded parcel label preview">
@@ -209,6 +224,7 @@ Ready. Start the camera or upload a parcel label.
 </div>
 
 <h2 class="section-title">Detected tracking candidates</h2>
+
 <div id="results"></div>
 
 <h2 class="section-title">Manual entry</h2>
@@ -225,13 +241,14 @@ Send manual value to DLN
 </button>
 
 <p class="hint">
-Review the detected value before sending it. OCR can misread characters such as O/0 and I/1. The receiving DLN page should still perform its normal validation.
+Review the detected value before sending it. OCR can misread characters such as O/0 and I/1. The receiving DLN page must still perform its normal validation.
 </p>
 
 </main>
 
 <script>
 (() => {
+
 'use strict';
 
 const $ = id => document.getElementById(id);
@@ -254,11 +271,13 @@ function setStatus(message) {
   statusBox.textContent = message;
 }
 
-// Validate only the deployed Apps Script Web App URL.
+
+// Validate deployed Apps Script return URL.
 function getReturnTarget() {
+
   if (!returnUrl) {
     throw new Error(
-      'Return address missing. Open this scanner from the deployed DLN Web App.'
+      'Return address missing. Open scanner from the deployed DLN Web App.'
     );
   }
 
@@ -267,7 +286,7 @@ function getReturnTarget() {
   try {
     target = new URL(returnUrl);
   } catch (error) {
-    throw new Error('Return address is not a valid URL.');
+    throw new Error('Invalid return URL.');
   }
 
   if (
@@ -277,25 +296,26 @@ function getReturnTarget() {
     !target.pathname.endsWith('/exec')
   ) {
     throw new Error(
-      'Invalid return address. Please launch the scanner from the deployed Apps Script /exec page.'
+      'Invalid DLN return address. Please open scanner from the deployed /exec page.'
     );
   }
 
   return target;
 }
 
+
+// Add tracking candidate.
 function addCandidate(value, source, format) {
-  // Preserve the tracking number exactly, including leading zeros.
+
+  // Preserve leading zeros and original characters.
   const clean = String(value || '')
     .replace(/[\r\n]+/g, ' ')
     .trim();
 
   if (!clean) return;
 
-  const key = clean;
-
-  if (candidates.has(key)) {
-    candidates.get(key).sources.add(source);
+  if (candidates.has(clean)) {
+    candidates.get(clean).sources.add(source);
     return;
   }
 
@@ -305,7 +325,7 @@ function addCandidate(value, source, format) {
     format:format || source
   };
 
-  candidates.set(key,item);
+  candidates.set(clean,item);
 
   const card = document.createElement('div');
   card.className = 'result';
@@ -316,7 +336,8 @@ function addCandidate(value, source, format) {
 
   const meta = document.createElement('div');
   meta.className = 'format';
-  meta.textContent = 'Source: ' + source +
+  meta.textContent =
+    'Source: ' + source +
     (format ? ' · ' + format : '');
 
   const send = document.createElement('button');
@@ -328,6 +349,7 @@ function addCandidate(value, source, format) {
   });
 
   card.append(number,meta,send);
+
   resultsBox.appendChild(card);
 
   setStatus(
@@ -336,8 +358,12 @@ function addCandidate(value, source, format) {
   );
 }
 
+
+// Start camera.
 async function startScanner() {
+
   try {
+
     if (
       !window.isSecureContext ||
       !navigator.mediaDevices ||
@@ -355,6 +381,7 @@ async function startScanner() {
     }
 
     $('startButton').disabled = true;
+
     setStatus('Requesting camera permission...');
 
     stream = await navigator.mediaDevices.getUserMedia({
@@ -367,9 +394,11 @@ async function startScanner() {
     });
 
     video.srcObject = stream;
+
     await video.play();
 
     scanning = true;
+
     $('stopButton').disabled = false;
 
     setStatus('Camera ready. Point it at parcel labels.');
@@ -377,14 +406,19 @@ async function startScanner() {
     timer = setInterval(scanFrame,650);
 
   } catch(error) {
+
     $('startButton').disabled = false;
     $('stopButton').disabled = true;
 
     setStatus('Camera error: ' + (error.message || error));
+
   }
 }
 
+
+// Scan camera frame.
 async function scanFrame() {
+
   if (
     !scanning ||
     busy ||
@@ -395,6 +429,7 @@ async function scanFrame() {
   busy = true;
 
   try {
+
     const canvas = document.createElement('canvas');
 
     canvas.width = video.videoWidth;
@@ -424,14 +459,20 @@ async function scanFrame() {
     });
 
   } catch(error) {
+
     console.warn('Frame decode:',error);
 
   } finally {
+
     busy = false;
+
   }
 }
 
+
+// Process uploaded image.
 async function decodeUploadedImage(file) {
+
   if (!file) return;
 
   if (!file.type.startsWith('image/')) {
@@ -445,9 +486,11 @@ async function decodeUploadedImage(file) {
   setStatus('Reading barcode from image...');
 
   try {
+
     const bitmap = await createImageBitmap(file);
 
     const canvas = document.createElement('canvas');
+
     canvas.width = bitmap.width;
     canvas.height = bitmap.height;
 
@@ -456,9 +499,11 @@ async function decodeUploadedImage(file) {
     });
 
     ctx.drawImage(bitmap,0,0);
+
     bitmap.close();
 
     if (window.ZXingWASM?.readBarcodes) {
+
       const codes = await ZXingWASM.readBarcodes(
         ctx.getImageData(0,0,canvas.width,canvas.height),
         {
@@ -474,6 +519,7 @@ async function decodeUploadedImage(file) {
           x.format || 'Unknown'
         );
       });
+
     }
 
     setStatus('Barcode pass complete. Running OCR...');
@@ -514,23 +560,32 @@ async function decodeUploadedImage(file) {
     });
 
     if (!candidates.size) {
+
       setStatus(
         'No tracking candidate detected. Try a clearer image or enter manually.'
       );
+
     } else {
+
       setStatus(
         'Image analysis complete. Check OCR candidates carefully.'
       );
+
     }
 
   } catch(error) {
+
     setStatus(
       'Image processing error: ' + (error.message || error)
     );
+
   }
 }
 
+
+// Send selected tracking number to Apps Script.
 function sendToDLN(value) {
+
   const tracking = String(value || '').trim();
 
   if (!tracking) {
@@ -539,18 +594,21 @@ function sendToDLN(value) {
   }
 
   try {
+
     const target = getReturnTarget();
 
-    // Add the selected tracking number to the deployed Web App URL.
+    // Append tracking number without converting it to a number.
     target.searchParams.set('scan',tracking);
 
     setStatus('Returning tracking number to DLN...');
 
     stopScanner();
 
-    // Navigate the original Apps Script tab where possible.
+    // First try to navigate the original Apps Script tab.
     if (window.opener && !window.opener.closed) {
+
       try {
+
         window.opener.location.href = target.toString();
 
         setStatus('Tracking number sent. Returning to DLN...');
@@ -562,19 +620,28 @@ function sendToDLN(value) {
         return;
 
       } catch(error) {
-        console.warn('Could not navigate opener:',error);
+
+        console.warn('Original tab navigation failed:',error);
+
       }
+
     }
 
-    // Fallback: navigate the scanner tab itself.
+    // Fallback for browsers where window.opener is unavailable.
     location.assign(target.toString());
 
   } catch(error) {
+
     setStatus('Return error: ' + (error.message || error));
+
   }
+
 }
 
+
+// Stop camera.
 function stopScanner() {
+
   scanning = false;
 
   if (timer) {
@@ -591,8 +658,11 @@ function stopScanner() {
 
   $('startButton').disabled = false;
   $('stopButton').disabled = true;
+
 }
 
+
+// Event listeners.
 $('startButton').addEventListener('click',startScanner);
 
 $('stopButton').addEventListener('click',stopScanner);
@@ -613,9 +683,11 @@ $('manualValue').addEventListener('keydown',event => {
 
 window.addEventListener('pagehide',stopScanner);
 
+
+// Initial status.
 if (!returnUrl) {
   setStatus(
-    'Return address missing. Launch this scanner from the deployed DLN Web App.'
+    'Return address missing. Open this scanner from the deployed DLN Web App.'
   );
 }
 
