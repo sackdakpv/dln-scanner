@@ -207,14 +207,25 @@ Start rear camera
 Stop camera
 </button>
 
-<label class="file-label" for="imageInput">
-Upload parcel label image
-<input
-  id="imageInput"
-  type="file"
-  accept="image/*"
-  capture="environment"
->
+<!-- Take a new photo using the mobile camera -->
+<label class="file-label" for="cameraInput">
+  📷 Take Photo
+  <input
+    id="cameraInput"
+    type="file"
+    accept="image/*"
+    capture="environment"
+  >
+</label>
+
+<!-- Select an existing image from the phone gallery -->
+<label class="file-label" for="galleryInput">
+  🖼️ Choose Image from Gallery
+  <input
+    id="galleryInput"
+    type="file"
+    accept="image/*"
+  >
 </label>
 
 <img id="imagePreview" alt="Uploaded parcel label preview">
@@ -667,8 +678,28 @@ $('startButton').addEventListener('click',startScanner);
 
 $('stopButton').addEventListener('click',stopScanner);
 
-$('imageInput').addEventListener('change',event => {
-  decodeUploadedImage(event.target.files?.[0]);
+// Take a new photo using the mobile camera.
+$('cameraInput').addEventListener('change', event => {
+  const file = event.target.files?.[0];
+
+  if (file) {
+    decodeUploadedImage(file);
+  }
+
+  // Allow selecting the same photo again later.
+  event.target.value = '';
+});
+
+// Select an existing photo from the phone gallery.
+$('galleryInput').addEventListener('change', event => {
+  const file = event.target.files?.[0];
+
+  if (file) {
+    decodeUploadedImage(file);
+  }
+
+  // Allow selecting the same photo again later.
+  event.target.value = '';
 });
 
 $('manualSend').addEventListener('click',() => {
