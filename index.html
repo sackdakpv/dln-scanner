@@ -94,6 +94,20 @@ button:disabled {
   display:none;
 }
 
+/* Keep file inputs available to mobile browsers while visually hiding them. */
+.file-input-hidden {
+  position:absolute !important;
+  width:1px !important;
+  height:1px !important;
+  padding:0 !important;
+  margin:-1px !important;
+  overflow:hidden !important;
+  clip:rect(0,0,0,0) !important;
+  white-space:nowrap !important;
+  border:0 !important;
+  opacity:0 !important;
+}
+
 #status {
   margin:14px 0;
   padding:11px;
@@ -207,26 +221,33 @@ Start rear camera
 Stop camera
 </button>
 
-<!-- Take a new photo using the mobile camera -->
-<label class="file-label" for="cameraInput">
+<!-- Separate buttons trigger the native mobile file picker -->
+<button id="cameraButton" type="button">
   📷 Take Photo
-  <input
-    id="cameraInput"
-    type="file"
-    accept="image/*"
-    capture="environment"
-  >
-</label>
+</button>
 
-<!-- Select an existing image from the phone gallery -->
-<label class="file-label" for="galleryInput">
+<button id="galleryButton" type="button">
   🖼️ Choose Image from Gallery
-  <input
-    id="galleryInput"
-    type="file"
-    accept="image/*"
-  >
-</label>
+</button>
+
+<!-- Keep file inputs visually hidden, not display:none.
+     This improves compatibility with mobile browsers. -->
+<input
+  id="cameraInput"
+  type="file"
+  accept="image/*"
+  capture="environment"
+  class="file-input-hidden"
+  aria-label="Take a parcel label photo"
+>
+
+<input
+  id="galleryInput"
+  type="file"
+  accept="image/*"
+  class="file-input-hidden"
+  aria-label="Choose a parcel label image from gallery"
+>
 
 <img id="imagePreview" alt="Uploaded parcel label preview">
 
@@ -678,9 +699,20 @@ $('startButton').addEventListener('click',startScanner);
 
 $('stopButton').addEventListener('click',stopScanner);
 
-// Take a new photo using the mobile camera.
+// Open the camera picker directly from a user tap.
+$('cameraButton').addEventListener('click', () => {
+  $('cameraInput').click();
+});
+
+// Open the device's image picker directly from a user tap.
+// No capture attribute is applied, so the gallery/photo library can be chosen.
+$('galleryButton').addEventListener('click', () => {
+  $('galleryInput').click();
+});
+
+// Process a newly taken camera photo.
 $('cameraInput').addEventListener('change', event => {
-  const file = event.target.files?.[0];
+  const file = event.target.files && event.target.files[0];
 
   if (file) {
     decodeUploadedImage(file);
@@ -690,9 +722,9 @@ $('cameraInput').addEventListener('change', event => {
   event.target.value = '';
 });
 
-// Select an existing photo from the phone gallery.
+// Process an existing image selected from gallery/files.
 $('galleryInput').addEventListener('change', event => {
-  const file = event.target.files?.[0];
+  const file = event.target.files && event.target.files[0];
 
   if (file) {
     decodeUploadedImage(file);
