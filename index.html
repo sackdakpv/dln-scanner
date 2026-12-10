@@ -280,6 +280,20 @@ const candidates = new Map();
 
 const params = new URLSearchParams(location.search);
 const returnUrl = params.get('returnUrl') || '';
+const embeddedMode = params.get('embedded') === '1';
+const parentOrigin = params.get('parentOrigin') || '';
+
+function isAllowedParentOrigin(value) {
+  try {
+    const u = new URL(value);
+    return u.protocol === 'https:' &&
+      (u.hostname === 'script.google.com' ||
+       u.hostname === 'script.googleusercontent.com' ||
+       u.hostname.endsWith('.googleusercontent.com'));
+  } catch (e) {
+    return false;
+  }
+}
 
 function setStatus(message) {
   statusBox.textContent = message;
@@ -599,7 +613,6 @@ async function decodeUploadedImage(file) {
 
 // Send selected tracking number to Apps Script.
 function sendToDLN(value) {
-
   const tracking = String(value || '').trim();
 
   if (!tracking) {
@@ -607,49 +620,44 @@ function sendToDLN(value) {
     return;
   }
 
-  try {
-
-    const target = getReturnTarget();
-
-    // Append tracking number without converting it to a number.
-    target.searchParams.set('scan',tracking);
-
-    setStatus('Returning tracking number to DLN...');
-
-    stopScanner();
-
-    // First try to navigate the original Apps Script tab.
-    if (window.opener && !window.opener.closed) {
-
-      try {
-
-        window.opener.location.href = target.toString();
-
-        setStatus('Tracking number sent. Returning to DLN...');
-
-        setTimeout(function() {
-          window.close();
-        },500);
-
-        return;
-
-      } catch(error) {
-
-        console.warn('Original tab navigation failed:',error);
-
-      }
-
+  // Embedded mode: return the value to the existing DLN page without navigation.
+  if (embeddedMode) {
+    if (window.parent === window || !isAllowedParentOrigin(parentOrigin)) {
+      setStatus('Invalid embedded return target. Close the scanner and reopen it from DLN.');
+      return;
     }
 
-    // Fallback for browsers where window.opener is unavailable.
-    location.assign(target.toString());
-
-  } catch(error) {
-
-    setStatus('Return error: ' + (error.message || error));
-
+    stopScanner();
+    window.parent.postMessage({
+      type: 'DLN_SCAN_RESULT',
+      trackingNumber: tracking
+    }, parentOrigin);
+    setStatus('Tracking number sent to DLN.');
+    return;
   }
 
+  // Standalone mode: preserve the original Apps Script URL return workflow.
+  try {
+    const target = getReturnTarget();
+    target.searchParams.set('scan', tracking);
+    setStatus('Returning tracking number to DLN...');
+    stopScanner();
+
+    if (window.opener && !window.opener.closed) {
+      try {
+        window.opener.location.href = target.toString();
+        setStatus('Tracking number sent. Returning to DLN...');
+        setTimeout(function() { window.close(); }, 500);
+        return;
+      } catch (error) {
+        console.warn('Original tab navigation failed:', error);
+      }
+    }
+
+    location.assign(target.toString());
+  } catch (error) {
+    setStatus('Return error: ' + (error.message || error));
+  }
 }
 
 
@@ -723,7 +731,13 @@ window.addEventListener('pagehide',stopScanner);
 
 
 // Initial status.
-if (!returnUrl) {
+if (embeddedMode) {
+  if (window.parent === window || !isAllowedParentOrigin(parentOrigin)) {
+    setStatus('Invalid embedded launch. Please reopen the scanner from the DLN page.');
+  } else {
+    setStatus('Embedded scanner ready. Start the camera or choose a parcel label image.');
+  }
+} else if (!returnUrl) {
   setStatus(
     'Return address missing. Open this scanner from the deployed DLN Web App.'
   );
