@@ -625,26 +625,41 @@ function sendToDLN(value) {
     return;
   }
 
-  try {
-    const target = getReturnTarget();
-    stopScanner();
+  stopScanner();
 
-    // Preferred popup mode: send the value to the original page without
-    // navigating/reloading it. The parent validates both origin and popup source.
-    if (popupMode && trustedParentOrigin && window.opener && !window.opener.closed) {
+  // Popup mode: send directly to the page that opened this scanner.
+  // Do not validate/navigate the return URL before trying postMessage.
+  if (popupMode) {
+    if (!trustedParentOrigin) {
+      setStatus('Return error: parent page origin is missing or not trusted. Close this window and reopen the scanner from DLN.');
+      return;
+    }
+
+    if (!window.opener || window.opener.closed) {
+      setStatus('Return error: the original DLN page is no longer connected. Keep the DLN page open and reopen the scanner.');
+      return;
+    }
+
+    try {
       window.opener.postMessage({
         type: 'DLN_SCAN_RESULT',
         trackingNumber: tracking
       }, trustedParentOrigin);
 
-      setStatus('Tracking number sent to DLN. Closing scanner...');
+      setStatus('Tracking number sent. Returning to DLN...');
       setTimeout(function () {
-        window.close();
-      }, 350);
+        try { window.close(); } catch (error) {}
+      }, 500);
+      return;
+    } catch (error) {
+      setStatus('Return error: unable to communicate with the DLN page. ' + (error.message || error));
       return;
     }
+  }
 
-    // Backward-compatible standalone behavior for older links/bookmarks.
+  // Backward-compatible standalone mode for older links/bookmarks.
+  try {
+    const target = getReturnTarget();
     target.searchParams.set('scan', tracking);
     setStatus('Returning tracking number to DLN...');
 
@@ -658,13 +673,11 @@ function sendToDLN(value) {
       }
     }
 
-    // Last-resort fallback if the scanner was opened without a usable opener.
     location.assign(target.toString());
   } catch (error) {
     setStatus('Return error: ' + (error.message || error));
   }
 }
-
 
 // Stop camera.
 function stopScanner() {
